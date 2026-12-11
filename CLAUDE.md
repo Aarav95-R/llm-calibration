@@ -56,8 +56,32 @@ Research-style GitHub project. This file is the project brief; keep it current.
       (moral_scenarios .50–.79), virology .67–.77; coverage rises with subject
       accuracy (r ≈ +.4 to +.7 for LAC, 1.5B+). Tables conformal_*.csv,
       figures conformal_subject_coverage_*.png, conformal_set_sizes_*.png.
-- [ ] Phase 6 — distribution shift + selective prediction
-- [ ] Phase 7 — README, report, final figures, CI
+- [x] Phase 6 — distribution shift + selective prediction
+      `experiments/shift_analysis.py`: same splits restricted by category (T +
+      q̂ from source, test on target). No-shift diagonal ≈ .90 everywhere. LAC 90%:
+      STEM→humanities .833/.811/.861/.809 (0.5B/1.5B/3B/7B); humanities→STEM
+      .939/.971/.939/.962 with bigger sets. Excl. moral_scenarios STEM→hum
+      .860/.888/.890/.842 — moral_scenarios drives much of it, but 7B shift
+      remains. Worst cell 7B social sciences→humanities .759. Source-T also
+      raises 7B humanities ECE .068→.106. Tables shift_*.csv, figure
+      shift_coverage_*.png.
+      `experiments/selective_analysis.py`: answer iff LAC set has 1 answer.
+      90%: answer rate .13/.26/.40/.49, accuracy on answered .853/.924/.911/.913
+      (vs full .458/.602/.656/.709). Because q̂ ≈ .76–.94, the rule is
+      "runner-up prob < 1−q̂" (agreement 1.0 for α ≤ .2; unit-tested), and it
+      is 0–4 pts WORSE than a plain confidence threshold at the same answer
+      rate (mean gap −.018/−.007/−.004/−.003). For α ≳ .3 LAC gives EMPTY sets
+      (7B α=.5: 43%), so answer rate folds back. Tables selective_*.csv, figure
+      selective_*.png. 59 tests pass.
+- [x] Phase 7 — README, report, final figures, CI
+      `experiments/make_report_assets.py` → results/figures/summary.png +
+      results/tables/report_tables.md (all doc tables generated from CSVs).
+      External numbers (Qwen published MMLU, MMLU-Redux 57% virology / 6.49%
+      overall) stored with sources in results/tables/published_reference.csv.
+      README (paper-style) + report/report.md (pandoc export note).
+      tests/test_docs_numbers.py fails if README/report contain a decimal not in
+      results/. CI: .github/workflows/tests.yml (ubuntu + windows, py3.12, ruff +
+      pytest, asserts torch absent); verified in a clean venv. 61 tests pass.
 
 ## Design decisions (agreed)
 - Cache raw A/B/C/D logits (not probs) + total probability mass on A–D

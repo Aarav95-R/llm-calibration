@@ -253,3 +253,256 @@ def set_size_grid(
         fig.legend(handles, names, loc="upper center", ncol=len(names), bbox_to_anchor=(0.5, 1.0))
         fig.tight_layout(rect=(0, 0, 1, 0.88))
     return fig
+
+
+def shift_coverage_grid(
+    summary: pd.DataFrame,
+    pairs: Sequence[Sequence[str]],
+    target_coverage: float,
+) -> Figure:
+    """Coverage on a target category when calibrating on different source categories.
+
+    One panel per ``(shifted source, target)`` pair. For each model it shows the
+    target's coverage when the threshold is calibrated on the target category
+    itself (exchangeable control), on all questions, and on the shifted source.
+
+    Args:
+        summary: rows of ``shift_summary.csv`` for one score / alpha / prompt
+            format, with ``model``, ``label``, ``source``, ``target``,
+            ``coverage_mean`` and ``coverage_std``.
+        pairs: ``[source, target]`` pairs to show, one panel each.
+        target_coverage: nominal ``1 - alpha``.
+    """
+    models = list(dict.fromkeys(summary["model"]))
+    labels = [summary.loc[summary["model"] == m, "label"].iloc[0] for m in models]
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(
+            1, len(pairs), figsize=(4.2 * len(pairs), 3.0), sharey=True, squeeze=False
+        )
+        for j, (src, tgt) in enumerate(pairs):
+            ax = axes[0, j]
+            ax.axhline(target_coverage, color=INK_2, linewidth=1, linestyle=(0, (4, 3)))
+            series = [
+                (tgt, f"calibrated on {tgt} (no shift)", BLUE, "o", -0.18),
+                ("all", "calibrated on all subjects", AQUA, "^", 0.0),
+                (src, f"calibrated on {src} (shift)", ORANGE, "s", 0.18),
+            ]
+            for source, name, color, marker, dx in series:
+                d = summary[(summary["source"] == source) & (summary["target"] == tgt)]
+                d = d.set_index("model").loc[models]
+                ax.errorbar(
+                    np.arange(len(models)) + dx,
+                    d["coverage_mean"],
+                    yerr=d["coverage_std"],
+                    fmt=marker,
+                    color=color,
+                    markersize=6,
+                    markeredgecolor="white",
+                    markeredgewidth=0.6,
+                    elinewidth=1.2,
+                    capsize=0,
+                    label=name,
+                    zorder=3,
+                )
+            ax.set_xticks(range(len(models)), labels)
+            ax.set_title(f"test on {tgt}  (calibrate on {src} = shift)")
+            ax.grid(axis="x", visible=False)
+            if j == 0:
+                ax.set_ylabel("coverage on test questions")
+        handles = [
+            plt.Line2D([], [], color=c, marker=mk, linestyle="none", markersize=6)
+            for c, mk in ((BLUE, "o"), (AQUA, "^"), (ORANGE, "s"))
+        ]
+        fig.legend(
+            handles,
+            [
+                "calibrated on the test category (no shift)",
+                "calibrated on all subjects",
+                "calibrated on the other category (shift)",
+            ],
+            loc="upper center",
+            ncol=3,
+            bbox_to_anchor=(0.5, 1.0),
+        )
+        fig.tight_layout(rect=(0, 0, 1, 0.9))
+    return fig
+
+
+def selective_grid(
+    panels: Sequence[tuple[str, pd.DataFrame, pd.DataFrame, float]],
+    annotate_alphas: Sequence[float] = (0.05, 0.1, 0.2),
+) -> Figure:
+    """Accuracy on answered questions against the share of questions answered.
+
+    Args:
+        panels: ``(title, curve, points, full_accuracy)`` per model. ``curve`` has
+            columns ``answer_rate`` and ``accuracy`` for the confidence-threshold
+            baseline; ``points`` the same plus ``alpha`` for the conformal rule
+            "answer only when the set has one answer"; ``full_accuracy`` is the
+            accuracy when answering everything.
+        annotate_alphas: alphas whose conformal points get a text label.
+    """
+    with plt.rc_context(STYLE):
+        n = len(panels)
+        fig, axes = plt.subplots(1, n, figsize=(2.6 * n, 2.9), sharey=True, squeeze=False)
+        for j, (title, curve, points, full_acc) in enumerate(panels):
+            ax = axes[0, j]
+            ax.plot(
+                curve["answer_rate"],
+                curve["accuracy"],
+                color=BLUE,
+                linewidth=2,
+                label="answer if confidence ≥ threshold",
+                zorder=2,
+            )
+            ax.plot(
+                points["answer_rate"],
+                points["accuracy"],
+                linestyle="none",
+                marker="s",
+                markersize=5,
+                color=ORANGE,
+                markeredgecolor="white",
+                markeredgewidth=0.6,
+                label="answer if conformal set has 1 answer",
+                zorder=3,
+            )
+            for _, r in points[points["alpha"].isin(annotate_alphas)].iterrows():
+                ax.annotate(
+                    f"α={r['alpha']:g}",
+                    (r["answer_rate"], r["accuracy"]),
+                    xytext=(4, 4),
+                    textcoords="offset points",
+                    fontsize=7,
+                    color=INK_2,
+                )
+            ax.plot([1.0], [full_acc], marker="o", markersize=5, color=INK_2, zorder=3)
+            ax.set_xlim(0, 1.02)
+            ax.set_ylim(0.3, 1.01)
+            ax.set_title(title)
+            ax.set_xlabel("share of questions answered")
+            if j == 0:
+                ax.set_ylabel("accuracy on answered questions")
+        handles, names = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, names, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0))
+        fig.tight_layout(rect=(0, 0, 1, 0.88))
+    return fig
+
+
+def summary_figure(
+    calib: pd.DataFrame,
+    coverage: pd.DataFrame,
+    selective: pd.DataFrame,
+    target_coverage: float,
+) -> Figure:
+    """Three-panel headline figure, one x position per model.
+
+    Args:
+        calib: columns ``label``, ``ece_before``, ``ece_after``, ``noise_floor``
+            (and ``*_std`` for the first two).
+        coverage: columns ``label``, ``random``, ``stem_to_hum``, ``hum_to_stem``
+            (and ``*_std``): LAC coverage at ``target_coverage``.
+        selective: columns ``label``, ``full_accuracy``, ``answered_accuracy``,
+            ``answer_rate``.
+        target_coverage: nominal coverage, drawn as a dashed line.
+    """
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.3))
+        x = np.arange(len(calib))
+
+        ax = axes[0]
+        ax.errorbar(
+            x - 0.12,
+            calib["ece_before"],
+            yerr=calib["ece_before_std"],
+            fmt="o",
+            color=BLUE,
+            markersize=6,
+            label="raw model",
+        )
+        ax.errorbar(
+            x + 0.12,
+            calib["ece_after"],
+            yerr=calib["ece_after_std"],
+            fmt="s",
+            color=ORANGE,
+            markersize=6,
+            label="after temperature scaling",
+        )
+        ax.plot(
+            x + 0.12,
+            calib["noise_floor"],
+            linestyle="none",
+            marker="_",
+            markersize=14,
+            color=INK_2,
+            label="ECE of a perfectly calibrated model (noise floor)",
+        )
+        ax.set_ylim(0, 0.25)
+        ax.set_ylabel("expected calibration error")
+        ax.set_title("1. Over-confident; scaling helps")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=7)
+
+        ax = axes[1]
+        ax.axhline(target_coverage, color=INK_2, linewidth=1, linestyle=(0, (4, 3)))
+        for col, name, color, marker, dx in (
+            ("random", "random split", BLUE, "o", -0.18),
+            ("stem_to_hum", "calibrate STEM → test humanities", ORANGE, "s", 0.0),
+            ("hum_to_stem", "calibrate humanities → test STEM", AQUA, "^", 0.18),
+        ):
+            ax.errorbar(
+                x + dx,
+                coverage[col],
+                yerr=coverage[f"{col}_std"],
+                fmt=marker,
+                color=color,
+                markersize=6,
+                label=name,
+            )
+        ax.set_ylim(0.78, 1.0)
+        ax.set_ylabel(f"coverage of {target_coverage:.0%} conformal sets")
+        ax.set_title("2. Guarantee holds, until subjects shift")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=7)
+
+        ax = axes[2]
+        ax.plot(
+            x,
+            selective["full_accuracy"],
+            linestyle="none",
+            marker="o",
+            color=INK_2,
+            markersize=6,
+            label="answer every question",
+        )
+        ax.plot(
+            x,
+            selective["answered_accuracy"],
+            linestyle="none",
+            marker="s",
+            color=ORANGE,
+            markersize=6,
+            label="answer only if set has 1 answer",
+        )
+        for xi, (acc, rate) in enumerate(
+            zip(selective["answered_accuracy"], selective["answer_rate"], strict=True)
+        ):
+            ax.annotate(
+                f"answers {rate:.0%}",
+                (xi, acc),
+                xytext=(0, 7),
+                textcoords="offset points",
+                ha="center",
+                fontsize=7,
+                color=INK_2,
+            )
+        ax.set_ylim(0.4, 1.0)
+        ax.set_ylabel("accuracy on answered questions")
+        ax.set_title("3. Abstaining buys accuracy")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=7)
+
+        for ax in axes:
+            ax.set_xticks(x, calib["label"])
+            ax.set_xlim(-0.5, len(x) - 0.5)
+            ax.grid(axis="x", visible=False)
+        fig.tight_layout()
+    return fig

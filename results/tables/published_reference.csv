@@ -1,0 +1,7 @@
+quantity,model,value,setting,source
+mmlu_accuracy_pct,Qwen2.5-0.5B (base),47.5,5-shot,"Qwen2.5 Technical Report (arXiv:2412.15115); small-model table as reproduced at https://www.alibabacloud.com/blog/601786"
+mmlu_accuracy_pct,Qwen2.5-1.5B (base),60.9,5-shot,"Qwen2.5 Technical Report (arXiv:2412.15115); small-model table as reproduced at https://www.alibabacloud.com/blog/601786"
+mmlu_accuracy_pct,Qwen2.5-3B (base),65.6,5-shot,"Qwen2.5 Technical Report (arXiv:2412.15115); small-model table as reproduced at https://www.alibabacloud.com/blog/601786"
+mmlu_accuracy_pct,Qwen2.5-7B (base),74.2,5-shot,"Qwen2.5 Technical Report (arXiv:2412.15115), base-model table"
+virology_questions_with_errors_pct,MMLU virology,57,re-annotated subset,"Gema et al., Are We Done with MMLU? (NAACL 2025, arXiv:2406.04127)"
+mmlu_questions_with_errors_pct,MMLU overall,6.49,estimate,"Gema et al., Are We Done with MMLU? (NAACL 2025, arXiv:2406.04127)"

@@ -39,6 +39,18 @@ def test_aps_last_option_scores_exactly_one():
     assert prediction_sets(p, 1.0, "aps").all()
 
 
+@pytest.mark.parametrize("qhat", [0.2, 0.5, 0.7, 0.8, 0.95])
+def test_lac_singleton_iff_top_clears_and_runner_up_does_not(qhat):
+    # LAC includes option k iff p_k >= 1 - qhat, so the set is a single answer
+    # exactly when p_top >= tau > p_second (tau = 1 - qhat). This is the rule the
+    # selective-prediction experiment relies on.
+    p = softmax(np.random.default_rng(1).normal(size=(5000, 4)) * 2)
+    tau = 1 - qhat
+    srt = np.sort(p, axis=1)
+    single = prediction_sets(p, qhat, "lac").sum(1) == 1
+    assert np.array_equal(single, (srt[:, -1] >= tau) & (srt[:, -2] < tau))
+
+
 def test_quantile_finite_sample_correction():
     scores = np.arange(1, 11) / 10  # 0.1, ..., 1.0 (n = 10)
     # alpha=0.1: k = ceil(11 * 0.9) = 10 -> 10th smallest = 1.0
