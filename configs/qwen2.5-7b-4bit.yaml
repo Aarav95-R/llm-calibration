@@ -1,0 +1,14 @@
+# Qwen2.5-7B-Instruct, zero-shot MMLU — MAIN prompt format.
+# QUANTISED (NF4, bitsandbytes): not a clean size comparison with the bf16 models.
+model_id: Qwen/Qwen2.5-7B-Instruct
+short_name: qwen2.5-7b-4bit
+revision: null          # pinned commit is recorded in cache/<short_name>/<split>/_meta.json
+dtype: bfloat16         # compute dtype; weights are 4-bit NF4
+load_in_4bit: true
+prompt_format: raw      # standard MMLU text ending "Answer:", read tokens " A".." D"
+max_batch_tokens: 4096
+max_length: 4096
+split: test
+subjects: null          # null = all 57 subjects
+cache_dir: cache
+seed: 0

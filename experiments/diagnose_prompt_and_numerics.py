@@ -60,6 +60,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     ap.add_argument("--n-numerics", type=int, default=200)
+    ap.add_argument(
+        "--skip-numerics",
+        action="store_true",
+        help="skip the fp32 comparison (needed for models whose fp32 copy won't fit)",
+    )
     ap.add_argument("--out-dir", default="results/tables")
     args = ap.parse_args()
     cfg = InferenceConfig.from_yaml(args.config)
@@ -91,6 +96,9 @@ def main() -> None:
     fmt_table.to_csv(fmt_path, index=False)
     print(fmt_table.drop(columns=["model", "split"]).round(4).to_string(index=False))
     print(f"-> {fmt_path}\n")
+
+    if args.skip_numerics:
+        return
 
     # Numerics, using the config's own prompt format.
     sub = df.sample(n=args.n_numerics, random_state=0)

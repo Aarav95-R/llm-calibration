@@ -1,0 +1,15 @@
+# Qwen2.5-7B-Instruct — ROBUSTNESS CHECK prompt format:
+# chat template, assistant reply pre-filled with "The answer is", read " A".." D".
+# QUANTISED (NF4, bitsandbytes): not a clean size comparison with the bf16 models.
+model_id: Qwen/Qwen2.5-7B-Instruct
+short_name: qwen2.5-7b-4bit-chatprefill
+revision: null
+dtype: bfloat16         # compute dtype; weights are 4-bit NF4
+load_in_4bit: true
+prompt_format: chat_prefill
+max_batch_tokens: 4096
+max_length: 4096
+split: test
+subjects: null
+cache_dir: cache
+seed: 0

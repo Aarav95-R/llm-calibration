@@ -17,7 +17,21 @@ Research-style GitHub project. This file is the project brief; keep it current.
 - [x] Phase 2 — inference: one model, one subject, cache logits, sanity check
       (0.5B on high_school_psychology: raw acc .628, chat_prefill .620; letter
       mass .9998 raw; 42 tests pass. Diagnostics in results/tables/.)
-- [ ] Phase 3 — full inference, all models (resumable, progress bar)
+- [x] Phase 3 — full inference, all models (resumable, progress bar)
+      0.5B/1.5B/3B/7B-4bit, both formats (raw + chat_prefill), all 14,042 q,
+      see results/tables/inference_summary.csv. Raw acc .460/.602/.656/.711 vs
+      Qwen base 5-shot 47.5/60.9/65.6/74.2 (7B is NF4-quantised). Validation
+      prompt diagnostics in results/tables/prompt_formats_*.csv.
+      7B needed other apps closed (first load hit Windows error 1455, commit limit).
+      7B raw letter mass is lower (mean .920, 1% of q < .5): on hard questions it
+      wants to reason first (" To", " Think", newline); low-mass q are less
+      accurate (.608 vs .746). 7B chat_prefill mass .796 (wants ":\n\n").
+      Analysis softmaxes over the 4 letters (renormalises) — report as limitation;
+      consider mass-stratified check in Phase 4. Logs in cache/logs/.
+      NOTE 7B validation: chat_instruction has mass .9998, acc .704 vs raw .920/.700
+      — at 7B raw is no longer best on letter mass. DECIDED (user): keep raw for
+      all sizes (one prompt for the size comparison; chat_instruction was much
+      worse at 0.5B, .385 vs .451). 7B's lower mass is a stated limitation.
 - [ ] Phase 4 — calibration analysis, temperature scaling, reliability diagrams
 - [ ] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
 - [ ] Phase 6 — distribution shift + selective prediction
@@ -38,6 +52,8 @@ Research-style GitHub project. This file is the project brief; keep it current.
   `chat_prefill` (chat template + assistant prefilled "The answer is"). Chosen on
   the VALIDATION split by letter mass + standard practice, NOT by ECE. Plain chat
   format put only 37% mass on A–D. See results/tables/prompt_formats_*.csv.
+  Kept raw for ALL sizes incl. 7B (user decision, Phase 3), even though at 7B
+  chat_instruction has higher letter mass (.9998 vs .920) — one prompt across sizes.
 - bf16 for all models (Qwen release dtype; fp32 won't fit 3B). bf16 vs fp32:
   mean |Δp| .006, argmax agrees ~98%; batching adds no extra error
   (results/tables/numerics_bf16_*.csv) — report as a limitation.

@@ -2,7 +2,7 @@
 model_id: Qwen/Qwen2.5-0.5B-Instruct
 short_name: qwen2.5-0.5b
 revision: null          # pinned commit is recorded in cache/<short_name>/<split>/_meta.json
-dtype: bfloat16         # Qwen's release dtype; bf16 noise vs fp32 is in results/tables/numerics_bf16.csv
+dtype: bfloat16         # Qwen's release dtype; bf16 noise vs fp32 is in results/tables/numerics_bf16_*.csv
 load_in_4bit: false
 prompt_format: raw      # standard MMLU text ending "Answer:", read tokens " A".." D"
 max_batch_tokens: 16384
