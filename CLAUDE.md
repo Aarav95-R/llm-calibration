@@ -14,7 +14,9 @@ Research-style GitHub project. This file is the project brief; keep it current.
 ## Progress
 - [x] Phase 1 — skeleton, environment, metrics + conformal, synthetic tests
       (32 tests pass, ruff clean; venv at .venv, Python 3.12; torch not yet installed)
-- [ ] Phase 2 — inference: one model, one subject, cache logits, sanity check
+- [x] Phase 2 — inference: one model, one subject, cache logits, sanity check
+      (0.5B on high_school_psychology: raw acc .628, chat_prefill .620; letter
+      mass .9998 raw; 42 tests pass. Diagnostics in results/tables/.)
 - [ ] Phase 3 — full inference, all models (resumable, progress bar)
 - [ ] Phase 4 — calibration analysis, temperature scaling, reliability diagrams
 - [ ] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
@@ -31,7 +33,17 @@ Research-style GitHub project. This file is the project brief; keep it current.
 - Conformal threshold = ceil((n+1)(1-α))-th smallest score (finite-sample
   correction); non-randomised APS (can only over-cover).
 - STEM/humanities via MMLU's official category mapping, not hand-picked.
-- Check the "A" vs " A" token-ID question before trusting Phase 2 numbers.
+- PROMPT (user decision, Phase 2): main = `prompt_format: raw` (standard MMLU
+  text ending "Answer:", no chat template, read " A".." D"); robustness check =
+  `chat_prefill` (chat template + assistant prefilled "The answer is"). Chosen on
+  the VALIDATION split by letter mass + standard practice, NOT by ECE. Plain chat
+  format put only 37% mass on A–D. See results/tables/prompt_formats_*.csv.
+- bf16 for all models (Qwen release dtype; fp32 won't fit 3B). bf16 vs fp32:
+  mean |Δp| .006, argmax agrees ~98%; batching adds no extra error
+  (results/tables/numerics_bf16_*.csv) — report as a limitation.
+- Letter logits AND full-vocab logsumexp computed in fp32 (chunked) from the bf16
+  hidden state; hub kernels disabled (use_kernels=False); model commit read from
+  the local HF cache into _meta.json.
 - 7B 4-bit, if included, is labelled as quantised (not a clean size comparison).
 - Analysis code (metrics, conformal) has no torch dependency so tests/CI run
   on CPU with no downloads. Commands run via `.venv\Scripts\python.exe`.

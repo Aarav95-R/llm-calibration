@@ -1,0 +1,14 @@
+# Qwen2.5-0.5B-Instruct — ROBUSTNESS CHECK prompt format:
+# chat template, assistant reply pre-filled with "The answer is", read " A".." D".
+model_id: Qwen/Qwen2.5-0.5B-Instruct
+short_name: qwen2.5-0.5b-chatprefill
+revision: null
+dtype: bfloat16
+load_in_4bit: false
+prompt_format: chat_prefill
+max_batch_tokens: 16384
+max_length: 4096
+split: test
+subjects: null
+cache_dir: cache
+seed: 0

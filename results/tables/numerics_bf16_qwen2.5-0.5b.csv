@@ -1,0 +1,4 @@
+model,prompt_format,n,run,reference,max_abs_dprob,mean_abs_dprob,argmax_agreement
+Qwen/Qwen2.5-0.5B-Instruct,raw,200,bf16_batched,fp32_single,0.07236556979486053,0.006208214732651018,0.975
+Qwen/Qwen2.5-0.5B-Instruct,raw,200,bf16_single,fp32_single,0.07613539549409887,0.006410551827139443,0.98
+Qwen/Qwen2.5-0.5B-Instruct,raw,200,fp32_batched,fp32_single,1.3337421674641803e-05,9.985890983311531e-07,1.0
