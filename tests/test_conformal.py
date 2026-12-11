@@ -8,6 +8,7 @@ from llm_calibration.conformal import (
     aps_scores,
     conformal_quantile,
     coverage,
+    coverage_theory,
     lac_scores,
     prediction_sets,
     set_sizes,
@@ -24,6 +25,18 @@ def test_scores_hand_example():
     np.testing.assert_allclose(lac_scores(p), [[0.5, 0.7, 0.85, 0.95]])
     # APS: cumulative mass of options at least as likely as each one.
     np.testing.assert_allclose(aps_scores(p), [[0.5, 0.8, 0.95, 1.0]])
+
+
+def test_aps_last_option_scores_exactly_one():
+    # Rows whose float sum is not exactly 1: the least likely option must still
+    # score exactly 1.0, so ties at q-hat = 1 are resolved by the rule, not rounding.
+    rng = np.random.default_rng(0)
+    p = softmax(rng.normal(size=(20000, 4)) * 2)
+    assert not np.all(p.sum(1) == 1.0)  # rounding really does occur
+    s = aps_scores(p)
+    assert np.all(s.max(axis=1) == 1.0)
+    # If q-hat is exactly 1, every set is the full set.
+    assert prediction_sets(p, 1.0, "aps").all()
 
 
 def test_quantile_finite_sample_correction():
@@ -86,6 +99,32 @@ def test_coverage_guarantee_on_iid_data(score, alpha, model_temperature):
     assert mean_cov >= 1 - alpha - 4 * mc_error
     # ...and it is tight (not just trivially over-covering):
     assert mean_cov == pytest.approx(expected, abs=4 * mc_error + 1e-3)
+
+
+@pytest.mark.parametrize("score", ["lac", "aps"])
+def test_coverage_spread_matches_theory(score):
+    """Split-to-split std of coverage matches Beta + binomial theory."""
+    rng = np.random.default_rng(11)
+    n_cal, n_test, alpha, n_trials = 500, 2000, 0.1, 400
+    covs = []
+    for _ in range(n_trials):
+        logits, labels = sample_logits_and_labels(n_cal + n_test, rng=rng)
+        probs = softmax(logits)
+        res = split_conformal(
+            probs[:n_cal], labels[:n_cal], probs[n_cal:], labels[n_cal:], alpha, score
+        )
+        covs.append(res.coverage)
+    mean, std = coverage_theory(n_cal, n_test, alpha)
+    assert np.mean(covs) == pytest.approx(mean, abs=0.003)
+    # Relative sampling error of a std from 400 draws is ~3.5%; allow 15%.
+    assert np.std(covs, ddof=1) == pytest.approx(std, rel=0.15)
+
+
+def test_coverage_theory_values():
+    mean, std = coverage_theory(4213, 7021, 0.1)
+    assert mean == pytest.approx(math.ceil(4214 * 0.9) / 4214)
+    assert 0.004 < std < 0.008
+    assert coverage_theory(5, 100, 0.1) == (1.0, 0.0)
 
 
 def test_overconfident_model_still_covers_but_with_different_sets():

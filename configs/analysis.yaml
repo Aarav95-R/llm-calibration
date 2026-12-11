@@ -7,6 +7,13 @@ n_bins: 15                # ECE + reliability diagrams
 figure_seed: 0            # which split the reliability diagrams show
 mass_threshold: 0.9       # letter-mass cut for the "did the model want to answer?" check
 
+conformal:
+  alphas: [0.2, 0.1, 0.05]  # target coverage 80 / 90 / 95 %
+  scores: [lac, aps]
+  probs: [ts, raw]          # temperature-scaled (T fit on fit_t) or T = 1
+  main_alpha: 0.1           # per-subject breakdown + figures use these
+  main_probs: ts
+
 # Main results use the raw prompt; chat_prefill is the robustness check.
 models:
   - {short_name: qwen2.5-0.5b, label: "0.5B"}

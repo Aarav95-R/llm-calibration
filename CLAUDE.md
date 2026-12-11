@@ -43,7 +43,19 @@ Research-style GitHub project. This file is the project brief; keep it current.
       same story. 7B low-mass q (26%): ECE after TS .061 vs .060 high-mass —
       renormalisation not a separate problem. Tables results/tables/calibration_*,
       figures results/figures/reliability_{raw,chat_prefill}.png.
-- [ ] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
+- [x] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
+      `experiments/conformal_analysis.py`; T fit on fit_t, q̂ on cal, test on test.
+      LAC marginal coverage matches theory (mean & split-to-split std,
+      conformal.coverage_theory) for every model/alpha. LAC 90% set size
+      2.87/2.35/2.01/1.79, singletons 13/26/40/49% (0.5B→7B). TS barely changes
+      LAC sets. BUG FIXED: APS last-option score was 1±ulps → membership by
+      rounding; now cum/rowsum (exactly 1.0). Non-randomised APS then returns
+      FULL sets whenever >α of true answers are ranked last (all models at 95%,
+      0.5B at 90%) — tie cost of non-randomisation; APS also gives empty sets
+      (≤2% at 90%, ≤9% at 80%). Conditional coverage uneven: humanities .84–.88
+      (moral_scenarios .50–.79), virology .67–.77; coverage rises with subject
+      accuracy (r ≈ +.4 to +.7 for LAC, 1.5B+). Tables conformal_*.csv,
+      figures conformal_subject_coverage_*.png, conformal_set_sizes_*.png.
 - [ ] Phase 6 — distribution shift + selective prediction
 - [ ] Phase 7 — README, report, final figures, CI
 
@@ -58,6 +70,9 @@ Research-style GitHub project. This file is the project brief; keep it current.
   (fit T / conformal calibration / test) — don't reuse calibration data.
 - Conformal threshold = ceil((n+1)(1-α))-th smallest score (finite-sample
   correction); non-randomised APS (can only over-cover).
+  Kept non-randomised APS after Phase 5 (user decision): its tie at score 1
+  (full sets when >α of true answers are ranked last) is REPORTED as a finding,
+  not fixed with randomisation. LAC is the main score for Phase 6.
 - STEM/humanities via MMLU's official category mapping, not hand-picked.
 - PROMPT (user decision, Phase 2): main = `prompt_format: raw` (standard MMLU
   text ending "Answer:", no chat template, read " A".." D"); robustness check =

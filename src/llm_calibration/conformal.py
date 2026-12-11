@@ -72,7 +72,13 @@ def aps_scores(probs: ArrayLike) -> NDArray[np.float64]:
     p = np.asarray(probs, dtype=np.float64)
     # (n, K, K) comparison is fine for K = 4.
     ge = p[:, None, :] >= p[:, :, None]  # ge[i, k, j] = p_ij >= p_ik
-    return np.sum(p[:, None, :] * ge, axis=2)
+    cum = np.sum(p[:, None, :] * ge, axis=2)
+    # Divide by the row total so the least likely option scores *exactly* 1.0
+    # (x / x is exact in floating point). Without this, that score lands a few
+    # ulps either side of 1 depending on rounding. When more than α of correct
+    # answers are ranked last, q̂ sits on that tie, and set membership would
+    # then be decided by rounding noise instead of by the tie rule.
+    return cum / p.sum(axis=1, keepdims=True)
 
 
 SCORE_FUNCTIONS: dict[str, Callable[[ArrayLike], NDArray[np.float64]]] = {
@@ -113,6 +119,28 @@ def coverage(sets: ArrayLike, labels: ArrayLike) -> float:
 def set_sizes(sets: ArrayLike) -> NDArray[np.int64]:
     """Number of options in each prediction set."""
     return np.asarray(sets, dtype=bool).sum(axis=1).astype(np.int64)
+
+
+def coverage_theory(n_cal: int, n_test: int, alpha: float) -> tuple[float, float]:
+    """Expected test coverage and its spread across random splits (exchangeable data).
+
+    With continuous scores, the coverage *conditional on one calibration set* is
+    ``Beta(k, n+1-k)``-distributed with ``k = ⌈(n+1)(1−α)⌉`` (Vovk, 2012; Angelopoulos
+    & Bates, 2021). Its mean is ``k/(n+1)`` — a hair above 1 − α. Measuring that on a
+    finite test set adds binomial noise. The two variances add.
+
+    Returns:
+        ``(mean, std)`` of the empirical test coverage over random splits.
+    """
+    k = int(np.ceil((n_cal + 1) * (1 - alpha)))
+    if k > n_cal:
+        return 1.0, 0.0
+    a, b = k, n_cal + 1 - k
+    mean = a / (a + b)
+    var_cal = a * b / ((a + b) ** 2 * (a + b + 1))
+    # E[c(1-c)] / n_test, with E[c(1-c)] = mean(1-mean) - var_cal.
+    var_test = (mean * (1 - mean) - var_cal) / n_test
+    return float(mean), float(np.sqrt(var_cal + var_test))
 
 
 @dataclass(frozen=True)

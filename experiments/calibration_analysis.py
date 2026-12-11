@@ -22,15 +22,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
-import yaml
 
-from llm_calibration.inference import letter_logits, letter_mass, load_cache
+from llm_calibration.analysis import load_analysis_config, load_model_data
 from llm_calibration.metrics import (
     calibration_summary,
     ece_noise_floor,
@@ -65,26 +62,13 @@ def summarize(
     return out
 
 
-def load_model_data(cache_dir: str, short_name: str, split: str) -> dict[str, Any]:
-    """Logits, labels, letter mass and prompt format for one cached model."""
-    df = load_cache(cache_dir, short_name, split)
-    meta = json.loads((Path(cache_dir) / short_name / split / "_meta.json").read_text("utf-8"))
-    return {
-        "logits": letter_logits(df),
-        "labels": df["answer"].to_numpy(dtype=np.int64),
-        "mass": letter_mass(df),
-        "prompt_format": meta["config"]["prompt_format"],
-        "quantised": bool(meta["config"]["load_in_4bit"]),
-    }
-
-
 def main() -> None:
     """Run the calibration analysis for every model in the config."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/analysis.yaml")
     ap.add_argument("--results-dir", default="results")
     args = ap.parse_args()
-    cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    cfg = load_analysis_config(args.config)
     tables = Path(args.results_dir) / "tables"
     figures = Path(args.results_dir) / "figures"
     tables.mkdir(parents=True, exist_ok=True)
@@ -93,15 +77,10 @@ def main() -> None:
 
     rows, mass_rows, panels = [], [], {}
     for m in cfg["models"]:
-        d = load_model_data(cfg["cache_dir"], m["short_name"], cfg["split"])
-        z, y, mass = d["logits"], d["labels"], d["mass"]
+        d = load_model_data(cfg["cache_dir"], m["short_name"], m["label"], cfg["split"])
+        z, y, mass = d.logits, d.labels, d.mass
         n = len(y)
-        ident = {
-            "model": m["short_name"],
-            "label": m["label"],
-            "prompt_format": d["prompt_format"],
-            "quantised": d["quantised"],
-        }
+        ident = d.ident()
         for seed in range(cfg["n_seeds"]):
             s = three_way_split(n, seed, tuple(cfg["fractions"]))
             t = fit_temperature(z[s["fit_t"]], y[s["fit_t"]])
@@ -138,7 +117,7 @@ def main() -> None:
                         }
                     )
             if seed == cfg["figure_seed"]:
-                panels.setdefault(d["prompt_format"], []).append(
+                panels.setdefault(d.prompt_format, []).append(
                     (
                         f"{m['label']}  (T = {t:.2f})",
                         [
