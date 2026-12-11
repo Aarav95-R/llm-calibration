@@ -5,6 +5,7 @@ from llm_calibration.metrics import (
     accuracy,
     brier_score,
     calibration_summary,
+    ece_noise_floor,
     expected_calibration_error,
     fit_temperature,
     negative_log_likelihood,
@@ -70,6 +71,28 @@ def test_ece_near_zero_when_perfectly_calibrated(calibrated_data, strategy):
     ece = expected_calibration_error(softmax(logits), labels, n_bins=15, strategy=strategy)
     # Not exactly 0: finite-sample noise in each bin biases ECE slightly upwards.
     assert ece < 0.01
+
+
+def test_ece_noise_floor_matches_ece_of_calibrated_predictions():
+    # On calibrated data of size n, the observed ECE and the noise floor are both
+    # pure sampling noise, so they should agree on average (over repeated draws).
+    rng = np.random.default_rng(7)
+    observed, floor = [], []
+    for _ in range(40):
+        logits, labels = sample_logits_and_labels(3000, rng=rng)
+        p = softmax(logits)
+        observed.append(expected_calibration_error(p, labels))
+        floor.append(ece_noise_floor(p, rng=rng))
+    assert 0.005 < np.mean(floor) < 0.05  # small but clearly above 0 at n = 3000
+    assert abs(np.mean(observed) - np.mean(floor)) < 0.004
+
+
+def test_ece_noise_floor_is_below_real_miscalibration():
+    logits, labels = sample_logits_and_labels(3000, rng=np.random.default_rng(8))
+    over = softmax(logits * 3.0)
+    assert expected_calibration_error(over, labels) > 3 * ece_noise_floor(
+        over, rng=np.random.default_rng(0)
+    )
 
 
 @pytest.mark.parametrize("strategy", ["uniform", "quantile"])

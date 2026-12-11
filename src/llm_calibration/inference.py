@@ -2,15 +2,15 @@
 
 What we store per question (one parquet file per subject):
 
-* ``logit_A â€¦ logit_D`` â€” the model's raw next-token scores for the four letters,
+* ``logit_A … logit_D`` — the model's raw next-token scores for the four letters,
   computed in float32. Everything later (softmax, temperature, conformal) is
   derived from these, so the GPU is never needed again.
-* ``logsumexp_full`` â€” log of the softmax normaliser over the *whole* vocabulary
-  (~150k tokens). ``exp(logit_A âˆ’ logsumexp_full)`` is the probability the model
-  puts on "A" among everything it could say; summing over Aâ€“D gives the
+* ``logsumexp_full`` — log of the softmax normaliser over the *whole* vocabulary
+  (~150k tokens). ``exp(logit_A − logsumexp_full)`` is the probability the model
+  puts on "A" among everything it could say; summing over A–D gives the
   *letter mass*. A low letter mass means the model wanted to say something else
   (e.g. "The"), and the 4-way softmax would hide that.
-* ``top_token_id`` â€” the single most likely next token over the full vocabulary.
+* ``top_token_id`` — the single most likely next token over the full vocabulary.
 
 Torch / transformers are imported lazily so the analysis code and the tests run
 without them.
@@ -327,11 +327,11 @@ def load_cache(
 
 
 def letter_logits(df: pd.DataFrame) -> np.ndarray:
-    """``(n, 4)`` array of the cached Aâ€“D logits."""
+    """``(n, 4)`` array of the cached A–D logits."""
     return df[[f"logit_{x}" for x in LETTERS]].to_numpy(dtype=np.float64)
 
 
 def letter_mass(df: pd.DataFrame) -> np.ndarray:
-    """Probability (over the full vocabulary) that the next token is one of Aâ€“D."""
+    """Probability (over the full vocabulary) that the next token is one of A–D."""
     z = letter_logits(df) - df["logsumexp_full"].to_numpy()[:, None]
     return np.exp(z).sum(axis=1)

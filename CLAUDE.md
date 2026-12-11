@@ -32,7 +32,17 @@ Research-style GitHub project. This file is the project brief; keep it current.
       — at 7B raw is no longer best on letter mass. DECIDED (user): keep raw for
       all sizes (one prompt for the size comparison; chat_instruction was much
       worse at 0.5B, .385 vs .451). 7B's lower mass is a stated limitation.
-- [ ] Phase 4 — calibration analysis, temperature scaling, reliability diagrams
+- [x] Phase 4 — calibration analysis, temperature scaling, reliability diagrams
+      `experiments/calibration_analysis.py --config configs/analysis.yaml`; splits
+      from src/llm_calibration/splits.py (fit_t 20% / cal 30% / test 50%, seeds
+      0–19, plain random). Raw ECE before .222/.198/.224/.202 (0.5B/1.5B/3B/7B) —
+      ~0.2 over-confident at every size, no size trend. T = 2.6/2.7/3.6/2.6.
+      After TS ECE .039/.042/.032/.055, still 2–4× the ECE noise floor (~.013,
+      metrics.ece_noise_floor) → real residual: reliability curve becomes
+      S-shaped (one T can't fix shape). Brier/NLL improve for all. chat_prefill
+      same story. 7B low-mass q (26%): ECE after TS .061 vs .060 high-mass —
+      renormalisation not a separate problem. Tables results/tables/calibration_*,
+      figures results/figures/reliability_{raw,chat_prefill}.png.
 - [ ] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
 - [ ] Phase 6 — distribution shift + selective prediction
 - [ ] Phase 7 — README, report, final figures, CI
@@ -42,6 +52,8 @@ Research-style GitHub project. This file is the project brief; keep it current.
   (detects format failures where the model wants another token).
 - Data pool = MMLU test split (14,042 q); 20 random cal/test splits by seed;
   dev split reserved for optional 5-shot.
+- Splits: fit_t 20% / cal 30% / test 50%, plain random permutation per seed
+  (exchangeability for conformal), shared by all analysis phases (configs/analysis.yaml).
 - When temperature scaling and conformal are combined: three-way split
   (fit T / conformal calibration / test) — don't reuse calibration data.
 - Conformal threshold = ceil((n+1)(1-α))-th smallest score (finite-sample

@@ -56,6 +56,8 @@ def test_config_rejects_unknown_keys(tmp_path):
 def test_shipped_configs_load():
     from pathlib import Path
 
-    for path in Path(__file__).parents[1].joinpath("configs").glob("*.yaml"):
+    paths = list(Path(__file__).parents[1].joinpath("configs").glob("qwen*.yaml"))
+    assert len(paths) == 8
+    for path in paths:
         cfg = InferenceConfig.from_yaml(path)
         assert cfg.model_id.startswith("Qwen/")

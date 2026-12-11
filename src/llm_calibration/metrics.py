@@ -155,6 +155,31 @@ def expected_calibration_error(
     return float(np.sum(weights * gaps))
 
 
+def ece_noise_floor(
+    probs: ArrayLike,
+    n_bins: int = 15,
+    rng: np.random.Generator | None = None,
+    n_draws: int = 1,
+) -> float:
+    """ECE these exact probabilities would get if they were *perfectly* calibrated.
+
+    Draw a fake correct answer for each question from the model's own
+    probabilities, so the predictions are calibrated by construction, and compute
+    ECE against those. The result is pure finite-sample noise (ECE is biased
+    upwards): roughly the smallest ECE we could expect on this many questions.
+    An observed ECE close to this floor is indistinguishable from perfect calibration.
+    """
+    p = np.asarray(probs, dtype=np.float64)
+    rng = np.random.default_rng() if rng is None else rng
+    cdf = np.cumsum(p, axis=1)
+    vals = []
+    for _ in range(n_draws):
+        u = rng.random(p.shape[0])
+        fake = np.minimum((cdf < u[:, None]).sum(axis=1), p.shape[1] - 1)
+        vals.append(expected_calibration_error(p, fake, n_bins))
+    return float(np.mean(vals))
+
+
 def brier_score(probs: ArrayLike, labels: ArrayLike) -> float:
     """Multi-class Brier score: mean over rows of ``Σ_k (p_k − 1[k = y])²``.
 

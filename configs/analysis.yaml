@@ -1,0 +1,19 @@
+# Shared settings for every analysis phase (4-6). Reads the cached logits only.
+cache_dir: cache
+split: test               # MMLU split that was cached (the question pool)
+n_seeds: 20               # random fit_t / cal / test splits, seeds 0..19
+fractions: [0.2, 0.3, 0.5] # fit_t (temperature) / cal (conformal) / test
+n_bins: 15                # ECE + reliability diagrams
+figure_seed: 0            # which split the reliability diagrams show
+mass_threshold: 0.9       # letter-mass cut for the "did the model want to answer?" check
+
+# Main results use the raw prompt; chat_prefill is the robustness check.
+models:
+  - {short_name: qwen2.5-0.5b, label: "0.5B"}
+  - {short_name: qwen2.5-1.5b, label: "1.5B"}
+  - {short_name: qwen2.5-3b, label: "3B"}
+  - {short_name: qwen2.5-7b-4bit, label: "7B (4-bit)"}
+  - {short_name: qwen2.5-0.5b-chatprefill, label: "0.5B"}
+  - {short_name: qwen2.5-1.5b-chatprefill, label: "1.5B"}
+  - {short_name: qwen2.5-3b-chatprefill, label: "3B"}
+  - {short_name: qwen2.5-7b-4bit-chatprefill, label: "7B (4-bit)"}
