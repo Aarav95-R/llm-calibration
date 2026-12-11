@@ -1,0 +1,95 @@
+# llm-calibration — "Does the LLM know when it's wrong?"
+
+Research-style GitHub project. This file is the project brief; keep it current.
+
+## Working agreement (read first)
+- Work ONE phase at a time. Stop after each phase, explain what was done and
+  why, and wait for the user to say "next phase".
+- The user must be able to defend every design decision in an interview:
+  explain the statistics in plain language as you go.
+- Don't invent results: every number in the README/report must come from a
+  file in results/. If something fails or looks surprising, say so rather
+  than working around it.
+
+## Progress
+- [x] Phase 1 — skeleton, environment, metrics + conformal, synthetic tests
+      (32 tests pass, ruff clean; venv at .venv, Python 3.12; torch not yet installed)
+- [ ] Phase 2 — inference: one model, one subject, cache logits, sanity check
+- [ ] Phase 3 — full inference, all models (resumable, progress bar)
+- [ ] Phase 4 — calibration analysis, temperature scaling, reliability diagrams
+- [ ] Phase 5 — conformal prediction, coverage/set size, per-subject breakdown
+- [ ] Phase 6 — distribution shift + selective prediction
+- [ ] Phase 7 — README, report, final figures, CI
+
+## Design decisions (agreed)
+- Cache raw A/B/C/D logits (not probs) + total probability mass on A–D
+  (detects format failures where the model wants another token).
+- Data pool = MMLU test split (14,042 q); 20 random cal/test splits by seed;
+  dev split reserved for optional 5-shot.
+- When temperature scaling and conformal are combined: three-way split
+  (fit T / conformal calibration / test) — don't reuse calibration data.
+- Conformal threshold = ceil((n+1)(1-α))-th smallest score (finite-sample
+  correction); non-randomised APS (can only over-cover).
+- STEM/humanities via MMLU's official category mapping, not hand-picked.
+- Check the "A" vs " A" token-ID question before trusting Phase 2 numbers.
+- 7B 4-bit, if included, is labelled as quantised (not a clean size comparison).
+- Analysis code (metrics, conformal) has no torch dependency so tests/CI run
+  on CPU with no downloads. Commands run via `.venv\Scripts\python.exe`.
+
+## Research questions
+1. How well do small open LLMs' confidences match their accuracy on
+   multiple-choice questions, and how does that change with model size?
+2. Does temperature scaling fix the miscalibration?
+3. Can split conformal prediction give answer sets that contain the right
+   answer 90% of the time, and does that guarantee survive a shift in
+   subject (calibrate on STEM, test on humanities)?
+4. If the model abstains whenever its conformal set has more than one
+   answer, how does accuracy trade off against how often it answers?
+
+## Constraints
+- Machine: Windows laptop, RTX 3070 Mobile (8 GB VRAM). Everything runs
+  locally. Qwen2.5-Instruct at 0.5B, 1.5B and 3B (and 7B in 4-bit only if
+  it fits). Hugging Face transformers + PyTorch with CUDA.
+- Dataset: MMLU (cais/mmlu on the Hugging Face Hub), all 57 subjects.
+- Run each model ONCE over the data and cache the logits for A/B/C/D to disk
+  (parquet). All analysis reads the cache — fast, reproducible, no GPU.
+- Fixed seeds, configs in YAML, one command per experiment.
+
+## Method
+- Prompting: zero-shot, standard MMLU format; softmax over the four
+  answer-letter logits at the answer position. (Optional later: 5-shot.)
+- Calibration metrics: accuracy, ECE (15 equal-width bins and an equal-mass
+  variant), Brier score, NLL; reliability diagrams.
+- Temperature scaling: fit T on a held-out calibration split by minimising
+  NLL; report metrics before/after on the test split.
+- Conformal prediction: split conformal with the LAC score (1 - p_true) and
+  the APS score; target coverage 90% (also 80/95). Report empirical
+  coverage, average set size, and coverage by subject.
+- Distribution shift: calibrate on STEM, test on humanities (and reverse).
+- Selective prediction: answer only when set size is 1; plot accuracy vs.
+  answer-rate curve.
+- Repeat random calibration/test splits (e.g. 20 seeds); report mean ± std.
+
+## Engineering
+- Layout: src/llm_calibration/ (data, inference, metrics, conformal, plots),
+  experiments/, configs/, results/ (figures + CSV tables), tests/, report/.
+- Tests proving the maths BEFORE real data:
+  * ECE ≈ 0 on synthetic, perfectly calibrated predictions
+  * conformal coverage ≥ target on synthetic i.i.d. data
+  * temperature scaling recovers a known temperature on synthetic logits
+- Type hints, docstrings, ruff, pytest, GitHub Actions running tests on CPU
+  (tests must not need a GPU or downloads).
+- README written like a short paper: question, method, key figure at top,
+  results table, limitations, how to reproduce. Plus a 3–4 page
+  report/report.md exportable to PDF.
+
+## Phases
+1. Repo skeleton, environment (requirements + CUDA install note for Windows),
+   metrics + conformal modules with the synthetic tests passing.
+2. Inference script: one model, one subject, cache logits; check accuracy
+   looks sane against published MMLU numbers.
+3. Full inference for all models (resumable, with a progress bar).
+4. Calibration analysis + temperature scaling + reliability diagrams.
+5. Conformal prediction + coverage/set-size results + per-subject breakdown.
+6. Distribution-shift and selective-prediction experiments.
+7. README, report, final figures, CI.

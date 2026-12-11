@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Cached model logits (large, regenerable with experiments/run_inference.py)
+cache/
+
+# Hugging Face downloads if redirected locally
+hf_home/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

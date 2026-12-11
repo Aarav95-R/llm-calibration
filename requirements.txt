@@ -1,0 +1,12 @@
+# Pinned versions known to work (Python 3.12, Windows). Analysis + tests only.
+# For GPU inference, install CUDA torch first, then `pip install -e .[inference]` (see README).
+matplotlib==3.11.2
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+PyYAML==6.0.4
+scipy==1.18.1
+tqdm==4.70.1
+pytest==9.2.0
+ruff==0.17.7
+-e .
